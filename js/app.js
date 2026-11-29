@@ -7,15 +7,8 @@
 (function () {
   'use strict';
 
-  /* ---------------- Config (edit here) ---------------- */
-  var CONFIG = {
-    whatsapp: '916355538898',      // verified business WhatsApp number (country code + number)
-    phoneDisplay: '6355538898',
-    codCharge: 30,                 // Cash-on-Delivery charge in ₹. Applied ONCE PER ORDER, never to online payments.
-    maxQty: 20,
-    storageKey: 'rc_cart_v1',
-    gaMeasurementId: ''            // Optional: paste a Google Analytics ID (G-XXXXXXXXXX) to enable tracking.
-  };
+  /* ---------------- Config (edit js/config.js, not this file) ---------------- */
+  var CONFIG = Object.assign({ storageKey: 'rc_cart_v1', maxQty: 20, codCharge: 30, campaign: { approved: false } }, window.RC_CONFIG || {});
 
   /* ---------------- Helpers ---------------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -43,12 +36,13 @@
   $$('[data-product]').forEach(function (el) {
     var price = parseInt(el.getAttribute('data-price'), 10);
     if (!el.dataset.id || !(price > 0)) return;
-    products[el.dataset.id] = { id: el.dataset.id, name: el.dataset.name, price: price };
+    products[el.dataset.id] = { id: el.dataset.id, name: el.dataset.name, price: price, promo: el.dataset.promo !== 'no' };
   });
 
   /* ---------------- State ---------------- */
   var cart = [];            // [{id, qty}]
   var payment = 'online';   // 'online' | 'cod'
+  var promo = { code: '', first: false };   // requested offer code; never persisted
   var lastMessage = '';
   var checkoutStarted = false;
 
@@ -67,11 +61,42 @@
     try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ items: cart, payment: payment })); } catch (e) { /* storage unavailable */ }
   }
 
+  /* ---------------- Campaign / promo ---------------- */
+  // Active only if the business approved it AND the current time is inside [start, end] (IST).
+  function campaignActive() {
+    var c = CONFIG.campaign;
+    if (!c || c.approved !== true) return false;
+    var now = Date.now();
+    return now >= Date.parse(c.start) && now <= Date.parse(c.end);
+  }
+  // Returns the *requested* discount. The website cannot verify first-order status or the
+  // first-50 limit, so the discount is always "subject to confirmation" in the WhatsApp message.
+  function promoState(eligible) {
+    var c = CONFIG.campaign;
+    var code = String(promo.code || '').trim().toUpperCase();
+    if (!code) return { status: 'none', discount: 0 };
+    if (!c || c.approved !== true || code !== String(c.code).toUpperCase()) return { status: 'invalid', discount: 0 };
+    if (!campaignActive()) return { status: 'expired', discount: 0 };
+    if (!promo.first) return { status: 'needfirst', discount: 0 };
+    if (eligible < c.minSubtotal) return { status: 'below', discount: 0, need: c.minSubtotal - eligible };
+    return { status: 'ok', discount: Math.min(c.maxDiscount, Math.floor(eligible * c.percent / 100)) };
+  }
+
   /* ---------------- Totals ---------------- */
   function totals() {
-    var subtotal = cart.reduce(function (s, i) { return s + products[i.id].price * i.qty; }, 0);
+    var subtotal = 0, eligible = 0;
+    cart.forEach(function (i) {
+      var line = products[i.id].price * i.qty;
+      subtotal += line;
+      if (products[i.id].promo) eligible += line;
+    });
+    var ps = promoState(eligible);
     var cod = (payment === 'cod' && subtotal > 0) ? CONFIG.codCharge : 0;
-    return { subtotal: subtotal, cod: cod, total: subtotal + cod, count: cart.reduce(function (s, i) { return s + i.qty; }, 0) };
+    return {
+      subtotal: subtotal, eligible: eligible, promo: ps, discount: ps.discount, cod: cod,
+      total: subtotal - ps.discount + cod,
+      count: cart.reduce(function (s, i) { return s + i.qty; }, 0)
+    };
   }
 
   /* ---------------- Cart actions ---------------- */
@@ -159,7 +184,27 @@
     $('#tSub').textContent = rupee(t.subtotal);
     $('#tCodRow').hidden = t.cod === 0;
     $('#tCod').textContent = rupee(t.cod);
+    $('#tDiscRow').hidden = t.discount === 0;
+    $('#tDisc').textContent = '−' + rupee(t.discount);
+    $('#tTotalLbl').textContent = t.discount ? 'Estimated total' : 'Total';
     $('#tTotal').textContent = rupee(t.total);
+    renderPromo(t);
+  }
+
+  var PROMO_MSG = {
+    none: '',
+    invalid: "That code isn't valid.",
+    expired: 'This offer has ended.',
+    needfirst: 'Please confirm this is your first order to request the offer.'
+  };
+  function renderPromo(t) {
+    var box = $('#promoBox'), msg = $('#promoMsg');
+    box.hidden = !campaignActive();
+    var st = t.promo, text = PROMO_MSG[st.status] || '';
+    if (st.status === 'below') text = 'Add ' + rupee(st.need) + ' more of eligible items to qualify (minimum ' + rupee(CONFIG.campaign.minSubtotal) + ').';
+    if (st.status === 'ok') text = 'Requested: ' + rupee(st.discount) + ' off. Subject to confirmation of first-order eligibility by Rasodu Chulha.';
+    msg.textContent = text;
+    msg.className = 'promo__msg' + (st.status === 'ok' ? ' is-ok' : (st.status === 'none' ? '' : ' is-warn'));
   }
 
   /* ---------------- Toast ---------------- */
@@ -306,6 +351,7 @@
     switch (a.getAttribute('data-action')) {
       case 'order-now': e.preventDefault(); orderNow(); break;
       case 'open-cart': e.preventDefault(); openCart(); break;
+      case 'claim-offer': e.preventDefault(); claimOffer(); break;
       case 'close-cart': closeCart(); break; // anchors keep their default scroll
       case 'add-signature':
         addToCart('royal-thali', 1);
@@ -368,14 +414,7 @@
   function buildMessage(c) {
     var t = totals();
     var L = [];
-    L.push('*New Order Request — Rasodu Chulha*');
-    L.push('');
-    L.push('*Customer*');
-    L.push('Name: ' + c.name);
-    L.push('Mobile: ' + c.phone);
-    L.push('Address: ' + c.address);
-    if (c.landmark) L.push('Landmark: ' + c.landmark);
-    if (c.time) L.push('Preferred delivery time: ' + c.time);
+    L.push('Hello Rasodu Chulha! I would like to place an order.');
     L.push('');
     L.push('*Items*');
     cart.forEach(function (i, idx) {
@@ -383,13 +422,24 @@
       L.push((idx + 1) + '. ' + p.name + ' × ' + i.qty + ' — ' + rupee(p.price) + ' each = ' + rupee(p.price * i.qty));
     });
     L.push('');
-    L.push('Payment: ' + (payment === 'cod' ? 'Cash on Delivery' : 'Online payment'));
     L.push('Subtotal: ' + rupee(t.subtotal));
+    if (t.discount) {
+      L.push('Promo code: ' + String(CONFIG.campaign.code).toUpperCase());
+      L.push('Requested discount: −' + rupee(t.discount) + ' (first-time customer, to be confirmed by you)');
+    }
     if (t.cod) L.push('COD charge: ' + rupee(t.cod));
-    L.push('*Total: ' + rupee(t.total) + '*');
-    if (c.notes) { L.push(''); L.push('Delivery instructions: ' + c.notes); }
+    L.push('*Estimated total: ' + rupee(t.total) + '*');
+    L.push('Payment: ' + (payment === 'cod' ? 'Cash on Delivery' : 'Online payment'));
     L.push('');
-    L.push('Please confirm availability and delivery details. (This is an order request; it is confirmed only after you reply.)');
+    L.push('*Customer*');
+    L.push('Name: ' + c.name);
+    L.push('Phone: ' + c.phone);
+    L.push('Address: ' + c.address);
+    if (c.landmark) L.push('Landmark: ' + c.landmark);
+    if (c.time) L.push('Preferred delivery time: ' + c.time);
+    if (c.notes) L.push('Delivery instructions: ' + c.notes);
+    L.push('');
+    L.push('Please confirm availability and my order. (This is an order request; it is confirmed only after you reply.)');
     return L.join('\n');
   }
   function waUrl(msg) { return 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(msg); }
@@ -444,6 +494,63 @@
     }
   });
 
+  /* ---------------- Promo inputs ---------------- */
+  $('#fPromo').addEventListener('input', function (e) { promo.code = e.target.value; hide($('#sent')); render(); });
+  $('#fFirst').addEventListener('change', function (e) { promo.first = e.target.checked; hide($('#sent')); render(); });
+
+  /* ---------------- Campaign UI (only rendered when approved and in date) ---------------- */
+  function esc(v) { return String(v).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  function renderCampaign() {
+    var c = CONFIG.campaign;
+    $$('#announce, #winter-feast').forEach(function (el) { el.remove(); });
+    if (!campaignActive()) return;
+    var name = esc(String(c.name).toUpperCase()), code = esc(String(c.code).toUpperCase());
+    var wa = 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent('Hello Rasodu Chulha! I would like to claim the ' + c.name + ' offer with code ' + String(c.code).toUpperCase() + '. Please confirm if my first order is eligible.');
+
+    var bar = document.createElement('div');
+    bar.id = 'announce'; bar.className = 'announce';
+    bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Current offer');
+    bar.innerHTML = '<p><strong>' + name + '</strong> · ' + esc(c.percent) + '% off your first order · Code <b>' + code + '</b> · Valid until ' + esc(c.endLabel) + ' <a href="#winter-feast">Details</a></p>';
+    document.body.insertBefore(bar, $('#siteHeader'));
+
+    var sec = document.createElement('section');
+    sec.id = 'winter-feast'; sec.className = 'feast'; sec.setAttribute('aria-labelledby', 'feast-title');
+    sec.innerHTML =
+      '<div class="wrap"><div class="feast__card">' +
+      '<div class="feast__copy">' +
+      '<img class="feast__logo" src="assets/logo/logo-symbol.svg" alt="" width="56" height="56">' +
+      '<p class="feast__eyebrow">Limited December Offer</p>' +
+      '<h2 id="feast-title">' + name + '</h2>' +
+      '<p class="feast__big">' + esc(c.percent) + '% OFF <span>your first order</span></p>' +
+      '<p class="feast__code">Use code <b>' + code + '</b></p>' +
+      '<p class="feast__meta">First ' + esc(c.firstOrderLimit) + ' eligible orders · Valid until ' + esc(c.endLabel) + '</p>' +
+      '<p class="feast__tag">' + esc(c.tagline) + '</p>' +
+      '<div class="cta-row"><button type="button" class="btn btn--gold" data-action="claim-offer">Claim Your Offer</button>' +
+      '<a class="btn btn--outline-light" href="' + wa + '" target="_blank" rel="noopener" data-track="offer_whatsapp_click">Order on WhatsApp</a></div>' +
+      '<details class="feast__terms"><summary>Offer terms</summary><ul>' +
+      '<li>' + esc(c.percent) + '% off eligible items, up to ₹' + esc(c.maxDiscount) + '.</li>' +
+      '<li>Minimum eligible order ₹' + esc(c.minSubtotal) + '.</li>' +
+      '<li>First-time customers only.</li>' +
+      '<li>Valid until ' + esc(c.endLabel) + ', for the first ' + esc(c.firstOrderLimit) + ' eligible orders.</li>' +
+      '<li>Monthly meal plans are not included.</li>' +
+      '<li>Cannot be combined with another offer.</li>' +
+      '<li>Eligibility and the discount are confirmed by Rasodu Chulha on WhatsApp. Your order is confirmed only after we reply.</li>' +
+      '</ul></details></div>' +
+      '<div class="feast__media"><img src="assets/img/baati.webp" width="720" height="464" loading="lazy" decoding="async" alt="Golden Rajasthani baatis, one broken open"></div>' +
+      '</div></div>';
+    $('#home').insertAdjacentElement('afterend', sec);
+  }
+
+  function claimOffer() {
+    promo.code = String(CONFIG.campaign.code).toUpperCase();
+    $('#fPromo').value = promo.code;
+    track('offer_claim_click');
+    render();
+    if (cart.length) { openCart(); return; }
+    toast('Code ' + promo.code + ' saved. Add items to use it.');
+    var sig = $('#signature'); if (sig) sig.scrollIntoView({ behavior: 'smooth' });
+  }
+
   /* ---------------- Misc ---------------- */
   var yr = $('#year'); if (yr) yr.textContent = new Date().getFullYear();
 
@@ -456,5 +563,6 @@
 
   /* ---------------- Init ---------------- */
   loadCart();
+  renderCampaign();
   render();
 })();
