@@ -1,19 +1,40 @@
-markdown# My Website Project
+# Rasodu Chulha website
 
-Welcome to my web project hosted on GitHub Pages!
+Static HTML/CSS/JS site for GitHub Pages. No build step, no dependencies.
 
-## 🚀 Live Site
-Once configured, this project will be live at:
-* **Custom Domain:** `https://gharkachulha.in`
-* **GitHub URL:** `https://github.io`
+Live: https://softwarengineeringanil.github.io/Rasodu-chulha/
 
-## 🛠️ Project Setup
-This repository contains the source code for a static website deployed via GitHub Pages.
+## Structure
+```
+index.html        Homepage (menu is plain HTML, so it never loads empty)
+privacy.html      Privacy policy
+css/styles.css    All styles
+js/app.js         Cart, checkout, WhatsApp message, analytics hook
+assets/logo/      Vector logos (primary, light, compact, symbol, single-colour)
+assets/icons/     Favicon (svg/png/ico), apple-touch-icon, 192/512 icons
+assets/img/       Food photos (WebP)
+assets/fonts/     Self-hosted Lora + DM Sans (woff2)
+assets/og-image.jpg  1200x630 social sharing image
+robots.txt, sitemap.xml, CNAME
+```
 
-### How to use this project:
-1. Clone the repository to your local machine.
-2. Edit the HTML, CSS, or JS files.
-3. Push changes back to the `main` branch to automatically trigger a new deployment.
+## Deploy
+Commit all files to the `main` branch root, then Settings → Pages → Deploy from branch → `main` / root.
+All paths are relative, so it works at `/Rasodu-chulha/` and at a custom-domain root.
 
----
-*Created for deployment with GitHub Pages.*
+## Business settings (js/app.js → CONFIG)
+- `whatsapp` — order number (916355538898). Also hard-coded in `wa.me` links in index.html for the no-JavaScript fallback.
+- `codCharge` — ₹30, applied once per order, only when Cash on Delivery is selected.
+- `gaMeasurementId` — paste a Google Analytics ID to enable tracking (empty = no tracking). Events never include name, phone or address.
+
+## Add a product
+Copy the `<article class="product" data-product ...>` card in `index.html` into the right category and set
+`data-id` (unique), `data-name`, `data-price` (online price in ₹), plus the image, description and COD text.
+The cart, totals and WhatsApp message pick it up automatically. When a category gets a product, delete its "Ask on WhatsApp" enquiry card.
+
+## Add a real customer review
+Replace the `.reviews-empty` block inside `#reviewList` with, for example:
+```html
+<blockquote class="review"><p>“Customer's exact words.”</p><footer>— Name they approved</footer></blockquote>
+```
+Only add reviews the customer has agreed to share.

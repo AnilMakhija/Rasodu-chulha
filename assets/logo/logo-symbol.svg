@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="t"><title id="t">Rasodu Chulha symbol</title>
+<path d="M22 108C22 86 30 70 38 63H82C90 70 98 86 98 108Z" fill="#9E472D"/>
+<circle cx="60" cy="35" r="22.500" fill="#D9A441"/>
+<rect x="33" y="54" width="54" height="10" rx="5" fill="#493021"/>
+<path d="M66 20.500Q60 27 63 34L58 42M63 34L72 38" stroke="#493021" stroke-opacity=".7" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M42.500 33C43.500 26 48 21.500 54 19.500" stroke="#F6E9D5" stroke-opacity=".8" stroke-width="2.600" stroke-linecap="round" fill="none"/>
+<path d="M45 108V90a15 15 0 0 1 30 0V108Z" fill="#493021"/>
+<path d="M60 104C51.5 104 50 96 55 90c1 3 3 4 4 3-1-5 1-9 4-12 0 6 6 9 6 15 0 4-3 8-9 8Z" fill="#D9A441"/>
+<path d="M60 104c-3.500 0-5-2.500-3.500-5.500 1 1.500 2.500 1.500 3-.5 1 1.500 4.500 2.500 4.500 5.500 0 .5-1.500.5-4 .5Z" fill="#F6E9D5"/>
+<path d="M39.500 108V90a20.500 20.500 0 0 1 41 0V108" fill="none" stroke="#F6E9D5" stroke-opacity=".7" stroke-width="2"/>
+<rect x="16" y="108" width="88" height="4.500" rx="2.250" fill="#493021"/>
+</svg>

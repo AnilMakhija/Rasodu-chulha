@@ -1,0 +1,460 @@
+/* Rasodu Chulha — cart, checkout and WhatsApp ordering.
+ *
+ * Progressive enhancement: the full menu is plain HTML, so it is never empty.
+ * This script only adds the cart, the checkout drawer and small UI behaviour.
+ * Product data lives in the HTML: <article data-product data-id data-name data-price>.
+ */
+(function () {
+  'use strict';
+
+  /* ---------------- Config (edit here) ---------------- */
+  var CONFIG = {
+    whatsapp: '916355538898',      // verified business WhatsApp number (country code + number)
+    phoneDisplay: '6355538898',
+    codCharge: 30,                 // Cash-on-Delivery charge in ₹. Applied ONCE PER ORDER, never to online payments.
+    maxQty: 20,
+    storageKey: 'rc_cart_v1',
+    gaMeasurementId: ''            // Optional: paste a Google Analytics ID (G-XXXXXXXXXX) to enable tracking.
+  };
+
+  /* ---------------- Helpers ---------------- */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var rupee = function (n) { return '₹' + Number(n).toLocaleString('en-IN'); };
+
+  /* ---------------- Analytics (no personal data is ever sent) ---------------- */
+  (function loadAnalytics() {
+    if (!CONFIG.gaMeasurementId || window.gtag) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(CONFIG.gaMeasurementId);
+    document.head.appendChild(s);
+    window.gtag('js', new Date());
+    window.gtag('config', CONFIG.gaMeasurementId, { anonymize_ip: true });
+  })();
+  function track(name, params) {
+    try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- Products (read from the HTML) ---------------- */
+  var products = {};
+  $$('[data-product]').forEach(function (el) {
+    var price = parseInt(el.getAttribute('data-price'), 10);
+    if (!el.dataset.id || !(price > 0)) return;
+    products[el.dataset.id] = { id: el.dataset.id, name: el.dataset.name, price: price };
+  });
+
+  /* ---------------- State ---------------- */
+  var cart = [];            // [{id, qty}]
+  var payment = 'online';   // 'online' | 'cod'
+  var lastMessage = '';
+  var checkoutStarted = false;
+
+  function loadCart() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CONFIG.storageKey) || '{}');
+      if (raw.payment === 'cod' || raw.payment === 'online') payment = raw.payment;
+      if (Array.isArray(raw.items)) {
+        cart = raw.items.filter(function (i) {
+          return i && products[i.id] && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= CONFIG.maxQty;
+        }).map(function (i) { return { id: i.id, qty: i.qty }; });
+      }
+    } catch (e) { cart = []; }
+  }
+  function saveCart() {
+    try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ items: cart, payment: payment })); } catch (e) { /* storage unavailable */ }
+  }
+
+  /* ---------------- Totals ---------------- */
+  function totals() {
+    var subtotal = cart.reduce(function (s, i) { return s + products[i.id].price * i.qty; }, 0);
+    var cod = (payment === 'cod' && subtotal > 0) ? CONFIG.codCharge : 0;
+    return { subtotal: subtotal, cod: cod, total: subtotal + cod, count: cart.reduce(function (s, i) { return s + i.qty; }, 0) };
+  }
+
+  /* ---------------- Cart actions ---------------- */
+  function clampQty(q) { return Math.max(1, Math.min(CONFIG.maxQty, Math.floor(Number(q)) || 1)); }
+
+  function addToCart(id, qty) {
+    if (!products[id]) return;
+    qty = clampQty(qty);
+    var line = cart.filter(function (i) { return i.id === id; })[0];
+    if (line) line.qty = Math.min(CONFIG.maxQty, line.qty + qty);
+    else cart.push({ id: id, qty: qty });
+    afterChange();
+    track('add_to_cart', { item_id: id, quantity: qty, value: products[id].price * qty, currency: 'INR' });
+    toast(products[id].name + ' added to cart');
+  }
+  function setQty(id, qty) {
+    var line = cart.filter(function (i) { return i.id === id; })[0];
+    if (!line) return;
+    line.qty = clampQty(qty);
+    afterChange();
+  }
+  function removeItem(id) {
+    cart = cart.filter(function (i) { return i.id !== id; });
+    afterChange();
+  }
+  function clearCart() {
+    cart = [];
+    afterChange();
+  }
+  function afterChange() {
+    hide($('#sent'));
+    saveCart();
+    render();
+  }
+
+  /* ---------------- Rendering ---------------- */
+  function hide(el) { if (el) el.hidden = true; }
+  function show(el) { if (el) el.hidden = false; }
+
+  function render() {
+    var t = totals();
+
+    // header badge + mobile bar
+    var badge = $('#cartCount');
+    badge.textContent = t.count;
+    badge.hidden = t.count === 0;
+    $('#cartBtn').setAttribute('aria-label', t.count ? 'Open cart, ' + t.count + (t.count === 1 ? ' item' : ' items') : 'Open cart');
+    var mb = $('#mbarCart');
+    mb.setAttribute('data-action', t.count ? 'open-cart' : 'order-now');
+    mb.textContent = t.count ? 'View Cart · ' + t.count + (t.count === 1 ? ' item' : ' items') + ' · ' + rupee(t.subtotal) : 'Order Now';
+
+    // drawer
+    var empty = cart.length === 0;
+    $('#cartEmpty').hidden = !empty;
+    $('#checkoutForm').hidden = empty;
+    if (empty) return;
+
+    var list = $('#cartItems');
+    list.innerHTML = '';
+    cart.forEach(function (i) {
+      var p = products[i.id];
+      var div = document.createElement('div');
+      div.className = 'cart-item';
+      div.setAttribute('data-line', i.id);
+      div.innerHTML =
+        '<div class="cart-item__top"><div><div class="cart-item__name"></div><div class="cart-item__unit"></div></div><div class="cart-item__total"></div></div>' +
+        '<div class="cart-item__bot"><div class="qty qty--sm" role="group">' +
+        '<button type="button" data-line-qty="-1">−</button><output aria-live="polite"></output><button type="button" data-line-qty="1">+</button></div>' +
+        '<button type="button" class="link-btn" data-line-remove>Remove</button></div>';
+      $('.cart-item__name', div).textContent = p.name;
+      $('.cart-item__unit', div).textContent = rupee(p.price) + ' each';
+      $('.cart-item__total', div).textContent = rupee(p.price * i.qty);
+      $('.qty', div).setAttribute('aria-label', 'Quantity for ' + p.name);
+      $('output', div).textContent = i.qty;
+      var minus = $('[data-line-qty="-1"]', div), plus = $('[data-line-qty="1"]', div);
+      minus.setAttribute('aria-label', 'Decrease quantity of ' + p.name);
+      plus.setAttribute('aria-label', 'Increase quantity of ' + p.name);
+      minus.disabled = i.qty <= 1;
+      plus.disabled = i.qty >= CONFIG.maxQty;
+      $('[data-line-remove]', div).setAttribute('aria-label', 'Remove ' + p.name + ' from cart');
+      list.appendChild(div);
+    });
+
+    $$('input[name="payment"]').forEach(function (r) { r.checked = r.value === payment; });
+    $('#tSub').textContent = rupee(t.subtotal);
+    $('#tCodRow').hidden = t.cod === 0;
+    $('#tCod').textContent = rupee(t.cod);
+    $('#tTotal').textContent = rupee(t.total);
+  }
+
+  /* ---------------- Toast ---------------- */
+  var toastTimer;
+  function toast(msg) {
+    $('#toastMsg').textContent = msg;
+    var el = $('#toast');
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('is-on'); }, 3500);
+  }
+
+  /* ---------------- Drawer (dialog) ---------------- */
+  var drawer = $('#drawer'), scrim = $('#scrim'), lastFocus = null;
+  var pageRegions = ['#siteHeader', '#main', '#siteFooter', '#mbar'];
+
+  function setInert(on) {
+    pageRegions.forEach(function (s) {
+      var el = $(s); if (!el) return;
+      if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+    });
+  }
+  function openCart() {
+    if (drawer.classList.contains('is-open')) return;
+    lastFocus = document.activeElement;
+    drawer.classList.add('is-open');
+    drawer.setAttribute('aria-hidden', 'false');
+    scrim.classList.add('is-on');
+    document.body.style.overflow = 'hidden';
+    setInert(true);
+    $('#toast').classList.remove('is-on');
+    track('cart_open', { item_count: totals().count });
+    var target = cart.length ? $('#drawerBody') : $('#cartEmpty .btn');
+    (target || drawer).focus();
+  }
+  function closeCart() {
+    if (!drawer.classList.contains('is-open')) return;
+    drawer.classList.remove('is-open');
+    drawer.setAttribute('aria-hidden', 'true');
+    scrim.classList.remove('is-on');
+    document.body.style.overflow = '';
+    setInert(false);
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  }
+  function focusables() {
+    return $$('button, a[href], input, textarea, [tabindex]:not([tabindex="-1"])', drawer).filter(function (el) {
+      return !el.disabled && el.offsetParent !== null;
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (drawer.classList.contains('is-open')) closeCart();
+      else closeNav();
+      return;
+    }
+    if (e.key === 'Tab' && drawer.classList.contains('is-open')) {
+      var f = focusables(); if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === drawer)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  scrim.addEventListener('click', closeCart);
+
+  /* ---------------- Mobile nav ---------------- */
+  var navToggle = $('#navToggle'), nav = $('#siteNav');
+  function closeNav() {
+    if (!nav.classList.contains('is-open')) return;
+    nav.classList.remove('is-open');
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.setAttribute('aria-label', 'Open menu');
+  }
+  navToggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('is-open');
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  });
+  nav.addEventListener('click', function (e) { if (e.target.closest('a')) closeNav(); });
+  document.addEventListener('click', function (e) {
+    if (nav.classList.contains('is-open') && !e.target.closest('#siteNav') && !e.target.closest('#navToggle')) closeNav();
+  });
+
+  /* ---------------- Order Now behaviour ---------------- */
+  function orderNow() {
+    closeNav();
+    if (cart.length) { openCart(); return; }
+    var target = $('#signature');
+    if (target) target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    var sig = $('[data-action="add-signature"]');
+    if (sig) setTimeout(function () { try { sig.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 400);
+  }
+
+  /* ---------------- Delegated clicks ---------------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+
+    var tr = t.closest('[data-track]');
+    if (tr) track(tr.getAttribute('data-track'), tr.getAttribute('data-label') ? { label: tr.getAttribute('data-label') } : {});
+
+    var card = t.closest('[data-product]');
+    if (card && !t.closest('[data-add]') && !t.closest('[data-qty]')) track('product_click', { item_id: card.dataset.id });
+
+    // product card quantity stepper
+    var q = t.closest('[data-qty]');
+    if (q && card) {
+      var out = $('.qty output', card);
+      var next = clampQty(parseInt(out.textContent, 10) + parseInt(q.getAttribute('data-qty'), 10));
+      out.textContent = next;
+      $('[data-qty="-1"]', card).disabled = next <= 1;
+      $('[data-qty="1"]', card).disabled = next >= CONFIG.maxQty;
+      return;
+    }
+    // product card add
+    if (t.closest('[data-add]') && card) {
+      var o = $('.qty output', card);
+      addToCart(card.dataset.id, parseInt(o.textContent, 10));
+      o.textContent = '1';
+      $('[data-qty="-1"]', card).disabled = true;
+      $('[data-qty="1"]', card).disabled = false;
+      return;
+    }
+    // cart line controls
+    var line = t.closest('[data-line]');
+    if (line) {
+      var id = line.getAttribute('data-line');
+      var lq = t.closest('[data-line-qty]');
+      if (lq) {
+        var cur = cart.filter(function (i) { return i.id === id; })[0];
+        if (cur) setQty(id, cur.qty + parseInt(lq.getAttribute('data-line-qty'), 10));
+        var again = $('[data-line="' + id + '"] [data-line-qty="' + lq.getAttribute('data-line-qty') + '"]');
+        if (again && !again.disabled) again.focus(); else { var any = $('[data-line="' + id + '"] button:not(:disabled)'); if (any) any.focus(); }
+        return;
+      }
+      if (t.closest('[data-line-remove]')) {
+        removeItem(id);
+        var nf = $('#cartItems button:not(:disabled)') || $('#cartEmpty .btn');
+        if (nf) nf.focus();
+        return;
+      }
+    }
+
+    var a = t.closest('[data-action]');
+    if (!a) return;
+    switch (a.getAttribute('data-action')) {
+      case 'order-now': e.preventDefault(); orderNow(); break;
+      case 'open-cart': e.preventDefault(); openCart(); break;
+      case 'close-cart': closeCart(); break; // anchors keep their default scroll
+      case 'add-signature':
+        addToCart('royal-thali', 1);
+        openCart();
+        break;
+      case 'clear-cart':
+        if (window.confirm('Remove everything from your cart?')) { clearCart(); var eb = $('#cartEmpty .btn'); if (eb) eb.focus(); }
+        break;
+    }
+  });
+
+  /* ---------------- Payment toggle ---------------- */
+  $$('input[name="payment"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      payment = r.value;
+      saveCart();
+      hide($('#sent'));
+      render();
+    });
+  });
+
+  /* ---------------- Checkout ---------------- */
+  var form = $('#checkoutForm');
+  form.addEventListener('focusin', function () {
+    if (checkoutStarted) return;
+    checkoutStarted = true;
+    track('checkout_start', { item_count: totals().count, value: totals().subtotal, currency: 'INR' });
+  });
+
+  function normalisePhone(raw) {
+    var d = String(raw || '').replace(/[\s\-().]/g, '');
+    if (d.indexOf('+91') === 0) d = d.slice(3);
+    else if (/^91\d{10}$/.test(d)) d = d.slice(2);
+    else if (/^0\d{10}$/.test(d)) d = d.slice(1);
+    return d;
+  }
+  function setErr(field, msg) {
+    var input = $('#f' + field), err = $('#e' + field);
+    if (msg) {
+      err.textContent = msg; err.hidden = false; input.setAttribute('aria-invalid', 'true');
+    } else {
+      err.hidden = true; err.textContent = ''; input.removeAttribute('aria-invalid');
+    }
+    return !msg;
+  }
+  function validate() {
+    var name = $('#fName').value.trim();
+    var phone = normalisePhone($('#fPhone').value);
+    var address = $('#fAddress').value.trim();
+    var bad = [];
+    if (!setErr('Name', name.length < 2 ? 'Please enter your name.' : '')) bad.push('#fName');
+    if (!setErr('Phone', !/^[6-9]\d{9}$/.test(phone) ? 'Please enter a valid 10-digit Indian mobile number.' : '')) bad.push('#fPhone');
+    if (!setErr('Address', address.length < 8 ? 'Please enter your full delivery address.' : '')) bad.push('#fAddress');
+    return { ok: bad.length === 0, first: bad[0], name: name, phone: phone, address: address };
+  }
+  ['Name', 'Phone', 'Address'].forEach(function (f) {
+    $('#f' + f).addEventListener('input', function () { if (!$('#e' + f).hidden) validate(); });
+  });
+
+  function buildMessage(c) {
+    var t = totals();
+    var L = [];
+    L.push('*New Order Request — Rasodu Chulha*');
+    L.push('');
+    L.push('*Customer*');
+    L.push('Name: ' + c.name);
+    L.push('Mobile: ' + c.phone);
+    L.push('Address: ' + c.address);
+    if (c.landmark) L.push('Landmark: ' + c.landmark);
+    if (c.time) L.push('Preferred delivery time: ' + c.time);
+    L.push('');
+    L.push('*Items*');
+    cart.forEach(function (i, idx) {
+      var p = products[i.id];
+      L.push((idx + 1) + '. ' + p.name + ' × ' + i.qty + ' — ' + rupee(p.price) + ' each = ' + rupee(p.price * i.qty));
+    });
+    L.push('');
+    L.push('Payment: ' + (payment === 'cod' ? 'Cash on Delivery' : 'Online payment'));
+    L.push('Subtotal: ' + rupee(t.subtotal));
+    if (t.cod) L.push('COD charge: ' + rupee(t.cod));
+    L.push('*Total: ' + rupee(t.total) + '*');
+    if (c.notes) { L.push(''); L.push('Delivery instructions: ' + c.notes); }
+    L.push('');
+    L.push('Please confirm availability and delivery details. (This is an order request; it is confirmed only after you reply.)');
+    return L.join('\n');
+  }
+  function waUrl(msg) { return 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(msg); }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var msgBox = $('#formMsg');
+    hide(msgBox);
+    if (!cart.length) {
+      msgBox.textContent = 'Your cart is empty. Please add an item before ordering.';
+      show(msgBox);
+      return;
+    }
+    var v = validate();
+    if (!v.ok) {
+      msgBox.textContent = 'Please fix the highlighted fields.';
+      show(msgBox);
+      var f = $(v.first); if (f) f.focus();
+      return;
+    }
+    lastMessage = buildMessage({
+      name: v.name, phone: v.phone, address: v.address,
+      landmark: $('#fLandmark').value.trim(),
+      time: $('#fTime').value.trim(),
+      notes: $('#fNotes').value.trim()
+    });
+    var url = waUrl(lastMessage);
+    var t = totals();
+    track('whatsapp_order_click', { value: t.total, item_count: t.count, payment_method: payment, currency: 'INR' });
+
+    $('#sentLink').href = url;
+    show($('#sent'));
+    hide($('#copyNote'));
+    var w = null;
+    try { w = window.open(url, '_blank'); if (w) w.opener = null; } catch (err) { w = null; }
+    // If the browser blocked the window, the visible "Open WhatsApp" link below is the fallback.
+    $('#sent').scrollIntoView({ block: 'center' });
+    if (!w) $('#sentLink').focus();
+  });
+
+  $('#copyBtn').addEventListener('click', function () {
+    var done = function () { show($('#copyNote')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastMessage).then(done, fallbackCopy);
+    } else fallbackCopy();
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = lastMessage; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (err) { window.prompt('Copy your order message:', lastMessage); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* ---------------- Misc ---------------- */
+  var yr = $('#year'); if (yr) yr.textContent = new Date().getFullYear();
+
+  if ('IntersectionObserver' in window && $('#menu')) {
+    var seen = false;
+    new IntersectionObserver(function (entries, obs) {
+      if (!seen && entries.some(function (en) { return en.isIntersecting; })) { seen = true; track('menu_view'); obs.disconnect(); }
+    }, { threshold: 0.2 }).observe($('#menu'));
+  }
+
+  /* ---------------- Init ---------------- */
+  loadCart();
+  render();
+})();
