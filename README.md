@@ -6,51 +6,47 @@ Live: https://softwarengineeringanil.github.io/Rasodu-chulha/
 
 ## Structure
 ```
-index.html        Homepage (menu is plain HTML, so it never loads empty)
+index.html        Homepage (menu and plans are plain HTML, so they never load empty)
 privacy.html      Privacy policy
 css/styles.css    All styles
+js/config.js      Business settings (edit here)
 js/app.js         Cart, checkout, WhatsApp message, analytics hook
-assets/logo/      Vector logos (primary, light, compact, symbol, single-colour)
-assets/icons/     Favicon (svg/png/ico), apple-touch-icon, 192/512 icons
+assets/logo/      Vector logos (primary, light, compact, symbol, simplified symbol, single-colour)
+assets/icons/     Favicon (svg/png/ico), apple-touch-icon, 192/512 icons, social-icon (YouTube/Facebook profile picture)
 assets/img/       Food photos (WebP)
 assets/fonts/     Self-hosted Lora + DM Sans (woff2)
 assets/og-image.jpg  1200x630 social sharing image
-robots.txt, sitemap.xml, CNAME
+robots.txt, sitemap.xml
+.github/workflows Pages deployment (Jekyll workflow, runs on push to main)
 ```
-
-## Deploy
-Commit all files to the `main` branch root, then Settings → Pages → Deploy from branch → `main` / root.
-All paths are relative, so it works at `/Rasodu-chulha/` and at a custom-domain root.
+All asset paths are relative, so the site works from the `/Rasodu-chulha/` project path.
 
 ## Business settings (js/config.js)
 - `whatsapp` — 916355538898 (country code 91 is required for wa.me links to work).
-- `codCharge` — ₹30, applied once per order, only for Cash on Delivery.
+- `deliveryArea` — Whitefield, Bengaluru (used in checkout and the WhatsApp message). The visible homepage wording is in `index.html`.
+- `codCharge` — ₹30, added once per order, only for Cash on Delivery.
+- `trialPrice` — one-day trial price. `null` (unconfirmed) shows "Ask us on WhatsApp for the current one-day trial price." Set a number once confirmed.
 - `gaMeasurementId` — optional Google Analytics ID (empty = no tracking; no personal data is ever sent).
 
-## Rasodu Winter Feast campaign (OFF until approved)
-Everything is in `campaign` in `js/config.js`. The banner, announcement bar, promo field and discount only exist when
-`approved: true` **and** the current time is between `start` and `end` (IST). After `end` it disappears by itself.
-The website cannot check first-order status or the "first 50" limit (no backend), so the WhatsApp message says the
-discount is *requested* and subject to confirmation; the kitchen verifies each claim manually.
-Discount = 15% of eligible subtotal (rounded down), capped at ₹75, minimum eligible ₹399. Mark an item as excluded with `data-promo="no"` on its product card.
+There are no promotions or discount codes in the code. Do not add any without the business's approval.
+
+## Prices to keep consistent
+Dal Baati Royal Thali ₹199 online / ₹229 COD (card in `index.html` uses `data-price="199"`; the ₹30 COD charge comes from config).
+Daily Roti Meal ₹3,700/month and Complete Ghar Ka Khana ₹4,800/month appear in the Plans section, the WhatsApp enquiry links and the JSON-LD block in `<head>`. Update all three together.
+
+## Add a product
+Copy the `<article class="product" data-product ...>` card into the right menu category and set `data-id` (unique), `data-name`, `data-price` (online price in ₹), image, description and COD text.
+The cart, totals and WhatsApp message pick it up automatically. When a category gets a product, remove its "Ask on WhatsApp" enquiry card.
+
+## Add a real customer review
+Replace the `.reviews-empty` block inside `#reviewList` with the customer's exact words and the name they approved. Never add reviews without permission.
 
 ## Deploy / branch / rollback
 ```
-git checkout -b site-redesign        # work on a branch
-git add -A && git commit -m "Redesign"
-git push -u origin site-redesign     # review, then merge to main
-# rollback if needed:
-git revert <merge-commit>  &&  git push
+git checkout -b final-update
+git add -A && git commit -m "Update site"
+git push -u origin final-update      # review, then merge to main (Pages deploys on push to main)
+# rollback:
+git revert <commit> && git push
 ```
-
-## Add a product
-Copy the `<article class="product" data-product ...>` card in `index.html` into the right category and set
-`data-id` (unique), `data-name`, `data-price` (online price in ₹), plus the image, description and COD text.
-The cart, totals and WhatsApp message pick it up automatically. When a category gets a product, delete its "Ask on WhatsApp" enquiry card.
-
-## Add a real customer review
-Replace the `.reviews-empty` block inside `#reviewList` with, for example:
-```html
-<blockquote class="review"><p>“Customer's exact words.”</p><footer>— Name they approved</footer></blockquote>
-```
-Only add reviews the customer has agreed to share.
+If a `CNAME` file exists in the repo, GitHub Pages treats that domain as the site address. It was removed because the custom domain isn't set up. Only add it back once the domain is verified.
