@@ -437,3 +437,117 @@ button{cursor:pointer}
 
 /* footer additions */
 .footer__brand .tag2{font-family:var(--serif);font-style:italic;color:var(--cream);margin-bottom:10px}
+
+/* =====================================================================
+   ART-DIRECTION LAYER — editorial food-magazine look.
+   Sharper corners, one dark hero, gold accents, fewer pills/borders.
+   ===================================================================== */
+:root{--radius:6px;--shadow:0 18px 36px -22px rgba(52,32,15,.45)}
+
+/* shared type scale for section headings */
+.section-head h2,.signature h2,.trial h2,.story h2,.everyday h2,.follow h2,.contact h2{font-size:clamp(1.8rem,4.4vw,2.6rem);line-height:1.12}
+.eyebrow::before{content:"";display:inline-block;width:26px;height:2px;background:var(--gold);vertical-align:middle;margin-right:10px;transform:translateY(-1px)}
+.hero__mark .eyebrow::before,.section-head--center .eyebrow::before{display:none}
+
+/* controls */
+.btn{border-radius:4px;letter-spacing:.01em}
+.chips a{border-radius:4px}
+.chips a:hover{background:var(--brown);border-color:var(--brown);color:#fff}
+.avail{border-radius:3px}
+.plan__flag{border-radius:3px}
+.qty{border-radius:6px}
+.qty button{border-radius:4px}
+.nav a{transition:color .15s,border-color .15s}
+.nav a:hover{color:var(--terracotta)}
+.nav a[aria-current="true"]{color:var(--terracotta);border-bottom-color:var(--gold)}
+.field input,.field textarea,.field select,.radio,.area-note,.cart-item,.totals,.sent,.form-msg,.notice,.toast{border-radius:6px}
+.steps-ol li,.order-step,.cook,.reviews-empty,.social-card,.enquiry,.product,.price-box{border-radius:6px}
+.plan,.reviews-empty{box-shadow:none}
+
+/* ---------- Hero: dark, image-led ---------- */
+.hero{padding:0;background:var(--brown-deep);color:var(--cream);overflow:hidden}
+.hero__grid{display:grid}
+.hero__media{order:-1;border-radius:0;box-shadow:none;aspect-ratio:16/11;background:var(--brown-deep);position:relative}
+.hero__media::after{content:"";position:absolute;inset:auto 0 0 0;height:35%;background:linear-gradient(0deg,var(--brown-deep),transparent)}
+.hero__copy{padding:12px 20px 44px;position:relative;z-index:1;margin-top:-28px}
+.hero__mark img{background:var(--cream);border-radius:50%;padding:3px}
+.hero .eyebrow{color:var(--gold)}
+.hero h1{font-size:clamp(2.5rem,10vw,4rem);line-height:1.02;letter-spacing:-.025em;color:var(--cream);margin-bottom:20px}
+.hero h1 span{color:var(--gold);white-space:normal;display:block}
+.hero .lede{color:rgba(246,233,213,.86);margin-bottom:26px}
+.hero__tag{font-family:var(--serif);font-style:normal;color:var(--gold);font-size:1.1rem;letter-spacing:.01em;margin:22px 0 0}
+.hero__note{color:rgba(246,233,213,.78)}
+.hero__note svg{color:var(--gold)}
+.hero__note strong{color:var(--cream)}
+.hero .btn--outline-light:hover{color:var(--brown-deep)}
+@media(min-width:900px){
+  .hero__grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:640px}
+  .hero__media{order:0;aspect-ratio:auto;min-height:640px}
+  .hero__media img{position:absolute;inset:0}
+  .hero__media::after{inset:0;height:auto;background:linear-gradient(90deg,var(--brown-deep) 0,rgba(52,32,15,0) 28%)}
+  .hero__copy{margin-top:0;align-self:center;padding:88px 48px 88px max(32px,calc((100vw - 1160px)/2 + 32px))}
+}
+
+/* ---------- Signature: framed editorial photo ---------- */
+.signature__media{border-radius:4px;box-shadow:10px 10px 0 var(--gold);margin:0 10px 10px 0}
+.price-box{border:0;border-left:4px solid var(--gold);background:#fff;padding:4px 20px}
+.price-row dd{font-size:1.9rem;color:var(--terracotta)}
+.price-row+.price-row{border-top:1px solid var(--line)}
+
+/* ---------- Menu ---------- */
+#cat-rajasthani .menu-grid{grid-template-columns:1fr}
+@media(min-width:760px){
+  #cat-rajasthani .product{flex-direction:row}
+  #cat-rajasthani .product__img{flex:0 0 46%;aspect-ratio:auto;min-height:300px}
+  #cat-rajasthani .product__body{padding:28px 30px;justify-content:center}
+  #cat-rajasthani .product h4{font-size:1.6rem}
+}
+.menu-grid--enq{grid-template-columns:1fr}
+@media(min-width:700px){.menu-grid--enq{grid-template-columns:repeat(3,1fr)}}
+.enquiry{border:0;border-left:4px solid var(--gold);background:var(--cream)}
+.section--cream .enquiry{background:#fff}
+
+/* ---------- Plans: aligned comparison ---------- */
+.plans-grid{max-width:900px;gap:0;align-items:stretch}
+.plan{border-radius:0;border:1px solid var(--line);padding:30px 28px}
+.plan:first-child{border-radius:6px 0 0 6px;border-right:0}
+.plan--featured{border:1px solid var(--brown-deep);background:var(--brown-deep);color:var(--cream);border-radius:0 6px 6px 0;box-shadow:0 22px 40px -24px rgba(52,32,15,.6)}
+@media(max-width:759px){
+  .plan:first-child{border-radius:6px 6px 0 0;border-right:1px solid var(--line);border-bottom:0}
+  .plan--featured{border-radius:0 0 6px 6px}
+  .plan__flag{top:-12px}
+}
+.plan--featured h3{color:var(--cream)}
+.plan--featured .plan__price{color:rgba(246,233,213,.75)}
+.plan--featured .plan__price b{color:var(--gold)}
+.plan__flag{background:var(--gold);color:var(--brown-deep);right:24px;top:-12px}
+.plan__list{gap:0;margin-bottom:28px}
+.plan__list li{justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
+.plan--featured .plan__list li{border-color:rgba(246,233,213,.18)}
+.plan__list .k{font-weight:500}
+.plan__list .v{font-weight:700;display:inline-flex;align-items:center;min-width:24px;justify-content:flex-end}
+.plan__list .no{color:var(--muted);opacity:.55;font-weight:400}
+.plan--featured .plan__list .no{color:var(--cream)}
+.plan--featured .plan__list svg{color:var(--gold)}
+.plan__list svg{width:20px;height:20px}
+.plans-note--first{color:var(--brown)}
+
+/* ---------- Trial: single terracotta moment ---------- */
+.trial__get{border-left:4px solid var(--gold);border-radius:0 6px 6px 0}
+.steps-ol li::before{border-radius:4px;background:var(--terracotta);color:#fff}
+
+/* ---------- Story ---------- */
+.story__media{border-radius:4px;box-shadow:10px 10px 0 var(--terracotta);margin:0 10px 10px 0}
+.story__line,.footer__brand .tag2{font-style:normal!important;letter-spacing:.01em}
+.footer__brand .tag2{color:var(--gold)}
+
+/* ---------- Cooking / why ---------- */
+.cook{border:0;background:transparent;border-radius:0}
+.cook__img{border-radius:4px}
+.cook__body{padding:12px 2px 0}
+.why-list .n{color:var(--gold);-webkit-text-stroke:0}
+.why-list .n{color:var(--terracotta)}
+
+/* ---------- Social cards ---------- */
+.social-card{border-radius:6px}
+.social-card__icon{border-radius:8px}

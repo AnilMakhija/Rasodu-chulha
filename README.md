@@ -50,3 +50,11 @@ git push -u origin final-update      # review, then merge to main (Pages deploys
 git revert <commit> && git push
 ```
 If a `CNAME` file exists in the repo, GitHub Pages treats that domain as the site address. It was removed because the custom domain isn't set up. Only add it back once the domain is verified.
+
+## Which web address is production?
+
+Pages are served at `https://<github-username>.github.io/Rasodu-chulha/`. The site's canonical URL, Open Graph tags, JSON-LD, sitemap and robots.txt currently use `softwarengineeringanil.github.io`. If production is actually `anilmakhija.github.io`, switch every absolute URL in one command, from the repo root:
+
+    sed -i 's#softwarengineeringanil.github.io#anilmakhija.github.io#g' index.html privacy.html sitemap.xml robots.txt README.md
+
+Do not add a `CNAME` file unless you really use a custom domain.

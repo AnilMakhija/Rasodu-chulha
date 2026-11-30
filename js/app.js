@@ -473,6 +473,23 @@
     d.min = n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate());
   })();
 
+
+  /* ---------------- Active nav link while scrolling ---------------- */
+  (function navSpy() {
+    if (!('IntersectionObserver' in window)) return;
+    var links = $$('#siteNav a[href^="#"]'), map = {};
+    links.forEach(function (a) { var id = a.getAttribute('href').slice(1), sec = document.getElementById(id); if (sec) map[id] = a; });
+    var vis = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { vis[en.target.id] = en.isIntersecting ? en.intersectionRatio : 0; });
+      var best = null, bv = 0;
+      Object.keys(vis).forEach(function (k) { if (vis[k] > bv) { bv = vis[k]; best = k; } });
+      links.forEach(function (a) { a.removeAttribute('aria-current'); });
+      if (best && map[best]) map[best].setAttribute('aria-current', 'true');
+    }, { rootMargin: '-30% 0px -40% 0px', threshold: [0, .1, .5, 1] });
+    Object.keys(map).forEach(function (id) { io.observe(document.getElementById(id)); });
+  })();
+
   /* ---------------- Init ---------------- */
   loadCart();
   render();
