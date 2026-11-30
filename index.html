@@ -119,10 +119,10 @@
     <nav class="nav" id="siteNav" aria-label="Main">
       <a href="#home">Home</a>
       <a href="#menu">Menu</a>
-      <a href="#signature">Signature</a>
-      <a href="#trial">Try Before You Subscribe</a>
+      <a href="#signature">Signature Thali</a>
       <a href="#plans">Meal Plans</a>
       <a href="#story">Our Story</a>
+      <a href="#contact">Contact</a>
       <button type="button" class="btn btn--primary btn--sm js-only nav__order" data-action="order-now">Order Now</button>
     </nav>
     <div class="header__spacer"></div>
@@ -150,15 +150,16 @@
         <img src="assets/logo/logo-symbol.svg" alt="" width="44" height="44">
         <p class="eyebrow">Authentic Rajasthani &amp; Homemade Indian Food</p>
       </div>
-      <h1 id="hero-title">Ghar Jaisa Swad, <span>Dil Se Bana.</span></h1>
-      <p class="lede">Traditional flavours, comforting homemade meals and freshly prepared food, bringing the warmth of home to your table.</p>
+      <h1 id="hero-title">Homemade Rajasthani Flavours, <span>Made with Love.</span></h1>
+      <p class="lede">From traditional Dal Baati to comforting everyday meals, enjoy the warmth of homemade food prepared with care in Whitefield, Bengaluru.</p>
       <div class="cta-row">
         <a class="btn btn--primary" href="https://wa.me/916355538898?text=Hello%20Rasodu%20Chulha%21%20I%20would%20like%20to%20place%20an%20order." target="_blank" rel="noopener" data-track="whatsapp_general_click">
           <svg aria-hidden="true"><use href="#i-wa"/></svg>Order on WhatsApp
         </a>
         <a class="btn btn--ghost" href="#menu" data-track="hero_menu_click">Explore Our Menu</a>
       </div>
-      <p class="hero__note"><svg aria-hidden="true"><use href="#i-pin"/></svg><span>Fresh homemade food, prepared with care in <strong>Whitefield, Bengaluru</strong>. Contact us to confirm delivery availability in your area.</span></p>
+      <p class="hero__tag">Har bite mein ghar ka pyaar.</p>
+      <p class="hero__note"><svg aria-hidden="true"><use href="#i-pin"/></svg><span>Serving <strong>Whitefield, Bengaluru</strong>. Share your address on WhatsApp so we can confirm delivery availability.</span></p>
     </div>
     <div class="hero__media">
       <img src="assets/img/dal-baati-plate.webp" width="720" height="666" fetchpriority="high" decoding="async"
@@ -196,8 +197,8 @@
       </dl>
       <p class="prep"><svg aria-hidden="true"><use href="#i-clock"/></svg><span>Freshly prepared — approximately 2 hours preparation time.</span></p>
 
-      <button type="button" class="btn btn--primary js-only" data-action="add-signature" data-track="signature_order_click">Order Your Thali</button>
-      <a class="btn btn--primary no-js-only" href="https://wa.me/916355538898?text=Hi%20Rasodu%20Chulha%2C%20I%27d%20like%20to%20order%201%20Dal%20Baati%20Royal%20Thali." target="_blank" rel="noopener">Order Your Thali on WhatsApp</a>
+      <button type="button" class="btn btn--primary js-only" data-action="add-signature" data-track="signature_order_click">Add to Cart</button>
+      <a class="btn btn--primary no-js-only" href="https://wa.me/916355538898?text=Hi%20Rasodu%20Chulha%2C%20I%27d%20like%20to%20order%201%20Dal%20Baati%20Royal%20Thali." target="_blank" rel="noopener">Order on WhatsApp</a>
     </div>
   </div>
 </section>
@@ -325,7 +326,8 @@
         <a class="btn btn--wa" href="https://wa.me/916355538898?text=Hello%20Rasodu%20Chulha%21%20I%27d%20like%20to%20enquire%20about%20the%20Complete%20Ghar%20Ka%20Khana%20monthly%20plan%20%28%E2%82%B94%2C800%2Fmonth%29." target="_blank" rel="noopener" data-track="meal_plan_enquiry_click" data-label="ghar-ka-khana"><svg aria-hidden="true"><use href="#i-wa"/></svg>Enquire on WhatsApp</a>
       </article>
     </div>
-    <p class="plans-note">Questions about a plan? Call the kitchen on <a href="tel:+916355538898" data-track="call_click" data-label="meal_plan"><strong>6355538898</strong></a>.</p>
+    <p class="plans-note plans-note--first">Monthly plan availability and delivery to your address are confirmed directly by our kitchen.</p>
+    <p class="plans-note">Not sure yet? <a href="#trial">Try a one-day trial first</a>. Questions about a plan? Call the kitchen on <a href="tel:+916355538898" data-track="call_click" data-label="meal_plan"><strong>6355538898</strong></a>.</p>
   </div>
 </section>
 
@@ -335,10 +337,10 @@
     <div>
       <p class="eyebrow">Trial Meals</p>
       <h2 id="trial-title">Try Before You Subscribe</h2>
-      <p class="trial__intro">Not sure about a monthly plan yet? Try a one-day trial and taste the Rasodu Chulha kitchen first.</p>
+      <p class="trial__intro">Not sure about a monthly meal plan? Start with a one-day trial and experience our homemade food before deciding.</p>
       <div class="trial__get">
         <h3>What you receive</h3>
-        <p>A freshly prepared homemade meal from our kitchen. What the trial includes is shared on WhatsApp when you enquire.</p>
+        <p>A freshly prepared homemade meal from our kitchen. Contact us on WhatsApp for the current trial price and available meal options.</p>
         <p class="trial__price" id="trialPrice">Ask us on WhatsApp for the current one-day trial price.</p>
       </div>
       <a class="btn btn--light" href="https://wa.me/916355538898?text=Hi%20Rasodu%20Chulha%2C%20I%27d%20like%20to%20know%20about%20your%20one-day%20trial%20and%20its%20current%20price." target="_blank" rel="noopener" data-track="trial_enquiry_click">
@@ -361,10 +363,10 @@
 <section class="section" id="everyday" aria-labelledby="everyday-title">
   <div class="wrap everyday">
     <p class="eyebrow">Everyday Ghar Ka Khana</p>
-    <h2 id="everyday-title">Simple homestyle meals, the way you'd have them at home</h2>
-    <p>Roti, sabzi, dal, rice and a side of salad or curd. Familiar everyday food and homemade lunch in Whitefield, freshly prepared in a home kitchen.</p>
+    <h2 id="everyday-title">Everyday Comfort, Straight from Our Kitchen</h2>
+    <p>Freshly prepared roti, sabzi, dal and rice – familiar everyday meals made with the warmth of home.</p>
     <div class="cta-row" style="justify-content:center">
-      <a class="btn btn--wa" href="https://wa.me/916355538898?text=Hello%20Rasodu%20Chulha%21%20What%20homestyle%20meals%20do%20you%20have%20today%3F" target="_blank" rel="noopener" data-track="menu_enquiry_click" data-label="everyday"><svg aria-hidden="true"><use href="#i-wa"/></svg>Ask What's Cooking</a>
+      <a class="btn btn--wa" href="https://wa.me/916355538898?text=Hello%20Rasodu%20Chulha%21%20What%20homestyle%20meals%20do%20you%20have%20today%3F" target="_blank" rel="noopener" data-track="menu_enquiry_click" data-label="everyday"><svg aria-hidden="true"><use href="#i-wa"/></svg>Ask What's Cooking Today</a>
       <a class="btn btn--ghost" href="#plans">See Monthly Plans</a>
     </div>
   </div>
@@ -380,8 +382,7 @@
     <div class="story__text">
       <p class="eyebrow">Our Story</p>
       <h2 id="story-title">From Our Chulha to Your Plate</h2>
-      <p>Good food begins with simple ingredients, familiar recipes and the warmth of a home kitchen.</p>
-      <p>At Rasodu Chulha, we bring traditional Rajasthani flavours and everyday homemade favourites to your table, freshly prepared with care.</p>
+      <p>Rasodu Chulha brings the comfort of homemade Indian food and the traditional flavours of Rajasthan to your table. Every meal is prepared with care, keeping the simplicity and warmth of home at its heart.</p>
       <p class="story__line">Har bite mein ghar ka pyaar.</p>
     </div>
   </div>
@@ -443,9 +444,9 @@
     <!-- To add a real review, copy the commented block below into #reviewList (see README). -->
     <div id="reviewList">
       <div class="reviews-empty">
-        <h3>Tried our food? We'd love to hear from you.</h3>
-        <p>Send us your honest feedback on WhatsApp. If you're happy for us to share your words (and a photo of your meal) here, just tell us the name you'd like shown.</p>
-        <a class="btn btn--wa" href="https://wa.me/916355538898?text=Hi%20Rasodu%20Chulha%2C%20I%27d%20like%20to%20share%20feedback%20about%20my%20meal." target="_blank" rel="noopener" data-track="feedback_click"><svg aria-hidden="true"><use href="#i-wa"/></svg>Share Feedback on WhatsApp</a>
+        <h3>Have you enjoyed a meal from Rasodu Chulha? We'd love to hear from you.</h3>
+        <p>Send us your honest feedback on WhatsApp. We publish a review or photo only with your permission, and you approve the name and words before anything goes live.</p>
+        <a class="btn btn--wa" href="https://wa.me/916355538898?text=Hi%20Rasodu%20Chulha%2C%20I%27d%20like%20to%20share%20feedback%20about%20my%20meal." target="_blank" rel="noopener" data-track="feedback_click"><svg aria-hidden="true"><use href="#i-wa"/></svg>Share Your Feedback on WhatsApp</a>
       </div>
     </div>
   </div>
@@ -474,6 +475,19 @@
   </div>
 </section>
 
+<!-- ========== CONTACT ========== -->
+<section class="section" id="contact" aria-labelledby="contact-title">
+  <div class="wrap contact">
+    <p class="eyebrow">Contact</p>
+    <h2 id="contact-title">Talk to the Rasodu Chulha kitchen</h2>
+    <p class="contact__area"><svg aria-hidden="true"><use href="#i-pin"/></svg><span>Whitefield, Bengaluru. We currently serve Whitefield, Bengaluru. Please share your address on WhatsApp so we can confirm delivery availability.</span></p>
+    <div class="cta-row" style="justify-content:center">
+      <a class="btn btn--wa" href="https://wa.me/916355538898?text=Hi%20Rasodu%20Chulha%2C%20I%27d%20like%20to%20place%20an%20order." target="_blank" rel="noopener" data-track="whatsapp_general_click"><svg aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp 6355538898</a>
+      <a class="btn btn--ghost" href="tel:+916355538898" data-track="call_click" data-label="contact"><svg aria-hidden="true"><use href="#i-phone"/></svg>Call 6355538898</a>
+    </div>
+  </div>
+</section>
+
 <!-- ========== FOLLOW ========== -->
 <section class="section section--cream" id="follow" aria-labelledby="follow-title">
   <div class="wrap follow">
@@ -481,9 +495,13 @@
     <h2 id="follow-title">Follow Rasodu Chulha</h2>
     <p class="follow__lede">Stay connected with Rasodu Chulha for homemade food updates, delicious Rajasthani flavours and a little taste of home.</p>
     <div class="follow__grid">
+      <a class="social-card" href="https://www.instagram.com/rasoduchulha/" target="_blank" rel="noopener noreferrer" data-track="social_click" data-label="instagram_follow" aria-label="Rasodu Chulha on Instagram (opens in a new tab)">
+        <span class="social-card__icon social-card__icon--ig"><svg aria-hidden="true"><use href="#i-ig"/></svg></span>
+        <span><b>Instagram</b><small>Food updates and kitchen moments.</small></span>
+      </a>
       <a class="social-card" href="https://www.youtube.com/@RasoduChulhaKitchen" target="_blank" rel="noopener noreferrer" data-track="social_click" data-label="youtube_follow" aria-label="Rasodu Chulha on YouTube (opens in a new tab)">
         <span class="social-card__icon social-card__icon--yt"><svg aria-hidden="true"><use href="#i-yt"/></svg></span>
-        <span><b>YouTube</b><small>Watch our kitchen and food updates.</small></span>
+        <span><b>YouTube</b><small>Rasodu Chulha videos and food content.</small></span>
       </a>
       <a class="social-card" href="https://www.facebook.com/profile.php?id=61596913507420" target="_blank" rel="noopener noreferrer" data-track="social_click" data-label="facebook_follow" aria-label="Rasodu Chulha on Facebook (opens in a new tab)">
         <span class="social-card__icon social-card__icon--fb"><svg aria-hidden="true"><use href="#i-fb"/></svg></span>
