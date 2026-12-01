@@ -577,3 +577,105 @@ button{cursor:pointer}
 .footer__links li+li,.footer__contact li{margin:0}
 .footer__brand .tag2{font-size:1.15rem;margin:6px 0 12px}
 @media(min-width:800px){.footer__links{columns:1}}
+
+/* =====================================================================
+   RESTORED CATALOGUE — compact text-led cards (no placeholder images)
+   ===================================================================== */
+.btn--wa-outline{background:transparent;color:var(--wa);border-color:var(--wa)}
+.btn--wa-outline:hover{background:var(--wa);color:#fff}
+.btn--wa-outline.btn--sm{padding:8px 14px;font-size:.9rem;white-space:nowrap}
+.btn--wa-outline svg{width:18px;height:18px}
+
+/* sticky category bar under the header */
+.chips{position:sticky;top:var(--header-h);z-index:40;background:var(--paper);padding:10px 20px;margin:0 -20px 24px;border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+@media(min-width:720px){.chips{padding:10px 0;margin:0 0 28px;overflow:visible}}
+.chips a{padding:8px 14px;font-size:.9rem}
+.chips a[aria-current="true"]{background:var(--brown);border-color:var(--brown);color:#fff}
+.menu-cat{scroll-margin-top:56px}
+
+.menu-cat__head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:4px}
+.menu-cat__count{font-size:.85rem;color:var(--muted)}
+.menu-cat__sub{margin-bottom:16px}
+
+.item-grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:640px){.item-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.item-grid{grid-template-columns:repeat(3,1fr);gap:14px}}
+.item{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px 16px 14px}
+.item h4{font-size:1.08rem;line-height:1.25}
+.item__desc{color:var(--muted);font-size:.92rem;line-height:1.45}
+.item__foot{margin-top:auto;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.item__price{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+
+/* paratha add-ons: optional extras, not product cards */
+.addons{margin-top:16px;padding:16px 18px;background:var(--cream);border-left:4px solid var(--gold);border-radius:0 6px 6px 0}
+.addons h4{font-size:1.05rem}
+.addons__note{color:var(--muted);font-size:.9rem;margin:2px 0 10px}
+.addons__list{display:flex;flex-wrap:wrap;gap:8px}
+.addon{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1.5px solid var(--brown);border-radius:4px;background:#fff;font-weight:600;font-size:.92rem;text-decoration:none}
+.addon:hover{background:var(--brown);color:#fff}
+
+/* trial options */
+.trial__opts{margin:10px 0 4px;display:grid;gap:2px}
+.trial__opts li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(246,233,213,.2);font-weight:600;font-size:.98rem}
+.trial__opts a{color:var(--cream);font-weight:700;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline}
+.trial__opts a:hover{color:var(--gold)}
+.trial__get p+.trial__opts{margin-top:12px}
+
+/* mobile: compact two-column rows (text left, button right) keep 28 items scannable */
+@media(max-width:639px){
+  .item{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:3px;align-items:center;padding:14px}
+  .item h4,.item__desc,.item__price{grid-column:1}
+  .item__foot{display:contents}
+  .item__price{grid-row:3;margin-top:2px}
+  .item .btn--wa-outline{grid-column:2;grid-row:1 / span 3;align-self:center;white-space:normal;text-align:left;line-height:1.15;max-width:116px;padding:8px 10px;gap:8px}
+  .item-grid{gap:10px}
+}
+
+/* =====================================================================
+   v5: search, add-ons category, FAQ, "inside the thali" strip
+   ===================================================================== */
+/* only one sticky bar on phones; category bar sticks from tablet up */
+@media(max-width:719px){.chips{position:static;border-bottom:0;padding:2px 20px 10px}.menu-cat{scroll-margin-top:12px}}
+.menu-key{font-size:.95rem}
+.menu-key b{color:var(--brown)}
+
+.menu-search{margin:0 0 18px;max-width:560px}
+.menu-search label{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
+.menu-search__row{display:flex;gap:10px}
+.menu-search input{flex:1;min-width:0;padding:12px 14px;min-height:48px;border:1.5px solid rgba(73,48,33,.35);border-radius:6px;background:#fff;font-size:1rem}
+.menu-search input:focus{outline:3px solid rgba(158,71,45,.35);border-color:var(--terracotta)}
+.menu-search__status{min-height:1.4em;margin-top:6px;font-size:.9rem;color:var(--muted)}
+.menu-empty{background:#fff;border-left:4px solid var(--gold);border-radius:0 6px 6px 0;padding:22px 20px;max-width:640px}
+.menu-empty h3{font-size:1.25rem;margin-bottom:6px}
+.menu-empty p{color:var(--muted);margin-bottom:14px}
+.menu-cat[hidden],.item[hidden],.addon[hidden],[data-product][hidden]{display:none!important}
+
+/* add-ons as a light category of options, not cards */
+#cat-addons .addons__list{display:flex;flex-wrap:wrap;gap:10px}
+
+/* signature: "what goes into the thali" strip (replaces the separate cooking section) */
+.inside__title{font-size:1.25rem;margin:56px 0 16px}
+.inside{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media(min-width:900px){.inside{grid-template-columns:repeat(4,1fr);gap:20px}}
+.inside li{display:flex;flex-direction:column;gap:8px}
+.inside img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;background:var(--paper)}
+.inside span{font-size:.92rem;color:var(--muted);line-height:1.4}
+.inside b{display:block;font-family:var(--serif);font-size:1.02rem;color:var(--brown);margin-bottom:2px}
+
+/* FAQ — native <details>: keyboard accessible, no JavaScript */
+.faq{max-width:820px}
+.faq__list{border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;padding:14px 2px;font-family:var(--serif);font-weight:600;font-size:1.08rem}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;font-family:var(--sans);font-size:1.5rem;line-height:1;color:var(--terracotta);transition:transform .15s}
+.faq details[open] summary::after{content:"\2212"}
+.faq summary:hover{color:var(--terracotta)}
+.faq details p{padding:0 2px 18px;color:var(--muted);max-width:42em}
+
+.hero .cta-row .btn--primary{background:var(--terracotta)}
+@media(min-width:720px){.chips{flex-wrap:wrap}}
+@media(min-width:900px) and (max-width:1199px){.hero h1{font-size:3rem}}
+.nav a{min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:1099px){.nav a{display:flex}}

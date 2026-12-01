@@ -62,3 +62,11 @@ If the repository ever moves to another account, change every absolute URL with:
 ## Photos still needed
 
 The existing photos show Dal Baati, dal, salad, chutney and the chulha. There is no photograph of roti, rice or sabzi, so the monthly-plan and everyday sections only use photos of items that really are in those plans (dal, salad). To show real roti/sabzi/rice, add photos as `assets/img/daily-roti-meal.webp` and `assets/img/complete-ghar-ka-khana.webp` (720 px wide, WebP) and point the plan images in `index.html` at them.
+
+## Editing the menu
+
+The enquiry-only catalogue (Maggi & Indo-Chinese, Paratha & Curd, paratha add-ons, Sabzi Specials) and the two one-day trial options live in `data/menu.json`. After editing it, run
+
+    python3 tools/build_menu.py
+
+from the repo root. It rewrites the marked blocks in `index.html` (cards, WhatsApp enquiry links, JSON-LD) as plain static HTML, so nothing needs building on GitHub Pages and the menu works without JavaScript. Old/historical prices are deliberately not stored. A dish only gets a price and Add to Cart once the kitchen confirms the current price: then add it as a cart-enabled card in `index.html` (`data-product`, `data-id`, `data-name`, `data-price`), like `royal-thali`.

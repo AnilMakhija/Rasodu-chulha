@@ -400,8 +400,10 @@
   }
   function waUrl(msg) { return 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(msg); }
 
+  var submitting = false;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (submitting) return;                       // ignore double clicks / double Enter
     var msgBox = $('#formMsg');
     hide(msgBox);
     if (!cart.length) {
@@ -426,6 +428,11 @@
     });
     var url = waUrl(lastMessage);
     var t = totals();
+    submitting = true;
+    var sb = $('#submitBtn'), sbHtml = sb.innerHTML;
+    sb.disabled = true; sb.setAttribute('aria-busy', 'true');
+    sb.textContent = 'Opening WhatsApp\u2026';
+    setTimeout(function () { submitting = false; sb.disabled = false; sb.removeAttribute('aria-busy'); sb.innerHTML = sbHtml; }, 2500);
     track('whatsapp_order_click', { value: t.total, item_count: t.count, payment_method: payment, currency: 'INR' });
 
     $('#sentLink').href = url;
@@ -462,6 +469,41 @@
     }, { threshold: 0.2 }).observe($('#menu'));
   }
 
+
+  /* ---------------- Menu search (names + descriptions) ---------------- */
+  (function menuSearch() {
+    var f = $('#menuSearch'), q = $('#menuQ');
+    if (!f || !q) return;
+    var reset = $('#menuQReset'), status = $('#menuQStatus'), empty = $('#menuEmpty');
+    var cats = $$('#menu .menu-cat');
+    var nodes = $$('#menu .item, #menu .addon, #menu [data-product]').map(function (el) {
+      return { el: el, text: (el.textContent || '').replace(/\s+/g, ' ').toLowerCase() };
+    });
+    function apply() {
+      var term = q.value.trim().toLowerCase(), words = term.split(/\s+/).filter(Boolean), shown = 0;
+      nodes.forEach(function (n) {
+        var hit = words.every(function (w) { return n.text.indexOf(w) !== -1; });
+        n.el.hidden = !hit; if (hit) shown++;
+      });
+      cats.forEach(function (c) {
+        var any = $$('.item, .addon, [data-product]', c).some(function (x) { return !x.hidden; });
+        c.hidden = !any;
+      });
+      var chips = $('#menu .chips'); if (chips) chips.hidden = !!term && shown === 0;
+      reset.hidden = !term;
+      empty.hidden = !(term && shown === 0);
+      var ask = $('#menuEmptyAsk');
+      if (ask) ask.href = 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(term ? 'Hello Rasodu Chulha! I am looking for "' + q.value.trim() + '". Is it available?' : 'Hello Rasodu Chulha! I would like to ask about your menu.');
+      status.textContent = !term ? '' : (shown ? shown + (shown === 1 ? ' dish found' : ' dishes found') : 'No dishes found');
+    }
+    function clear() { q.value = ''; apply(); q.focus(); }
+    q.addEventListener('input', apply);
+    f.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
+    q.addEventListener('keydown', function (e) { if (e.key === 'Escape' && q.value) { e.preventDefault(); clear(); } });
+    reset.addEventListener('click', clear);
+    $('#menuEmptyReset').addEventListener('click', clear);
+  })();
+
   /* ---------------- Trial price (configurable; unconfirmed = ask on WhatsApp) ---------------- */
   (function trialPrice() {
     var el = $('#trialPrice'), tp = Number(CONFIG.trialPrice);
@@ -475,20 +517,21 @@
 
 
   /* ---------------- Active nav link while scrolling ---------------- */
-  (function navSpy() {
-    if (!('IntersectionObserver' in window)) return;
-    var links = $$('#siteNav a[href^="#"]'), map = {};
-    links.forEach(function (a) { var id = a.getAttribute('href').slice(1), sec = document.getElementById(id); if (sec) map[id] = a; });
-    var vis = {};
+  function spy(links) {
+    if (!('IntersectionObserver' in window) || !links.length) return;
+    var map = {}, vis = {};
+    links.forEach(function (a) { var id = a.getAttribute('href').slice(1); if (document.getElementById(id)) map[id] = a; });
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { vis[en.target.id] = en.isIntersecting ? en.intersectionRatio : 0; });
       var best = null, bv = 0;
       Object.keys(vis).forEach(function (k) { if (vis[k] > bv) { bv = vis[k]; best = k; } });
       links.forEach(function (a) { a.removeAttribute('aria-current'); });
       if (best && map[best]) map[best].setAttribute('aria-current', 'true');
-    }, { rootMargin: '-30% 0px -40% 0px', threshold: [0, .1, .5, 1] });
+    }, { rootMargin: '-25% 0px -50% 0px', threshold: [0, .05, .25, .5, 1] });
     Object.keys(map).forEach(function (id) { io.observe(document.getElementById(id)); });
-  })();
+  }
+  spy($$('#siteNav a[href^="#"]'));   /* header: which section is on screen */
+  spy($$('.chips a[href^="#"]'));     /* menu: which category is on screen */
 
   /* ---------------- Init ---------------- */
   loadCart();
