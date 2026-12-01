@@ -2,7 +2,7 @@
 
 Static HTML/CSS/JS site for GitHub Pages. No build step, no dependencies.
 
-Live: https://softwarengineeringanil.github.io/Rasodu-chulha/
+Live: https://anilmakhija.github.io/Rasodu-chulha/
 
 ## Structure
 ```
@@ -51,10 +51,14 @@ git revert <commit> && git push
 ```
 If a `CNAME` file exists in the repo, GitHub Pages treats that domain as the site address. It was removed because the custom domain isn't set up. Only add it back once the domain is verified.
 
-## Which web address is production?
+## Production address
 
-Pages are served at `https://<github-username>.github.io/Rasodu-chulha/`. The site's canonical URL, Open Graph tags, JSON-LD, sitemap and robots.txt currently use `softwarengineeringanil.github.io`. If production is actually `anilmakhija.github.io`, switch every absolute URL in one command, from the repo root:
+Verified: the site is served from `https://anilmakhija.github.io/Rasodu-chulha/` (GitHub user `AnilMakhija`). Canonical URL, Open Graph, Twitter image, JSON-LD, sitemap and robots.txt all use that address. No `CNAME` file is used.
 
-    sed -i 's#softwarengineeringanil.github.io#anilmakhija.github.io#g' index.html privacy.html sitemap.xml robots.txt README.md
+If the repository ever moves to another account, change every absolute URL with:
 
-Do not add a `CNAME` file unless you really use a custom domain.
+    sed -i 's#anilmakhija.github.io#NEWUSER.github.io#g' index.html privacy.html sitemap.xml robots.txt README.md
+
+## Photos still needed
+
+The existing photos show Dal Baati, dal, salad, chutney and the chulha. There is no photograph of roti, rice or sabzi, so the monthly-plan and everyday sections only use photos of items that really are in those plans (dal, salad). To show real roti/sabzi/rice, add photos as `assets/img/daily-roti-meal.webp` and `assets/img/complete-ghar-ka-khana.webp` (720 px wide, WebP) and point the plan images in `index.html` at them.

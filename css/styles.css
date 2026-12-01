@@ -551,3 +551,29 @@ button{cursor:pointer}
 /* ---------- Social cards ---------- */
 .social-card{border-radius:6px}
 .social-card__icon{border-radius:8px}
+
+/* ---------- Plan photos ---------- */
+.plan__photo{aspect-ratio:16/9;margin:-30px -28px 22px;overflow:hidden;background:var(--cream);display:flex}
+.plan__photo img{width:100%;height:100%;object-fit:cover;flex:1 1 0;min-width:0}
+.plan__photo--duo img+img{border-left:2px solid var(--gold)}
+.plan:first-child .plan__photo{border-radius:6px 0 0 0}
+.plan--featured .plan__photo{border-radius:0 6px 0 0}
+@media(max-width:759px){.plan:first-child .plan__photo,.plan--featured .plan__photo{border-radius:6px 6px 0 0}.plan--featured .plan__photo{border-radius:0}}
+.plan__flag{z-index:2}
+
+/* ---------- Everyday: image + text ---------- */
+.everyday-sec{background:var(--paper)}
+.everyday{max-width:1160px;text-align:left;display:grid;gap:32px;align-items:center}
+.everyday__media{border-radius:4px;overflow:hidden;box-shadow:-10px 10px 0 var(--gold);margin:0 0 10px 10px;aspect-ratio:720/476;background:var(--cream)}
+.everyday__media img{width:100%;height:100%;object-fit:cover}
+.everyday h2{margin:10px 0 14px}
+.everyday__text>p:not(.eyebrow){color:var(--muted);font-size:1.08rem;margin-bottom:16px}
+.everyday__link a{color:var(--terracotta);font-weight:600}
+.everyday .cta-row{margin-top:8px}
+@media(min-width:900px){.everyday{grid-template-columns:1fr 1fr;gap:64px}}
+
+/* ---------- Footer polish ---------- */
+.footer__links a,.footer__contact a{min-height:44px;padding-top:2px;padding-bottom:2px}
+.footer__links li+li,.footer__contact li{margin:0}
+.footer__brand .tag2{font-size:1.15rem;margin:6px 0 12px}
+@media(min-width:800px){.footer__links{columns:1}}
