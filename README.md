@@ -55,6 +55,10 @@ If a `CNAME` file exists in the repo, GitHub Pages treats that domain as the sit
 
 Secure online payment lives in `payments/` (Cloudflare Worker) and `js/pay.js`. It is **switched off** until `paymentApi` in `js/config.js` is set. Follow `payments/README.md` (account, test keys, deploy, webhook, go-live checklist). Never put keys in this repository.
 
+## Analytics (GA4)
+
+Set `gaMeasurementId` in `js/config.js` (empty = nothing is loaded or sent). Events: `view_item_list`, `view_item`, `select_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `begin_checkout`, `add_payment_info` (`payment_type` online/cod), `purchase` (only after the payments service confirms payment, once per order reference), `payment_failed`, `whatsapp_click` (`source`), `meal_plan_enquiry`, `trial_enquiry`, plus `cod_order_requested` (a COD order *request*, deliberately not a purchase). No name, phone or address is ever sent.
+
 ## Production address
 
 Verified: the site is served from `https://anilmakhija.github.io/Rasodu-chulha/` (GitHub user `AnilMakhija`). Canonical URL, Open Graph, Twitter image, JSON-LD, sitemap and robots.txt all use that address. No `CNAME` file is used.

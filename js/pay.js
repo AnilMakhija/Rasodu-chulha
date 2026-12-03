@@ -137,7 +137,7 @@
       if (summary) {
         var wa = el('a', 'btn btn--wa btn--block', 'Send order details on WhatsApp (optional)');
         wa.href = A.waUrl(paidMessage()); wa.target = '_blank'; wa.rel = 'noopener';
-        wa.addEventListener('click', function () { A.track('whatsapp_paid_click', {}); });
+        wa.addEventListener('click', function () { A.track('whatsapp_click', { source: 'paid_order' }); });
         panel.appendChild(wa);
         panel.appendChild(el('p', 'fine', 'Optional. Your payment is already complete and does not depend on WhatsApp.'));
       }
@@ -183,17 +183,31 @@
     return L.join('\n');
   }
 
+  /* GA4 `purchase`: only after the SERVER says paid, once per order reference (survives refreshes / repeated checks).
+   * The value is the verified amount; no name, phone or address is ever sent. */
+  function trackPurchase(d) {
+    if (!rec || !rec.ref) return;
+    var done = [];
+    try { done = JSON.parse(localStorage.getItem('rc_purchased_v1') || '[]'); } catch (e) { done = []; }
+    if (done.indexOf(rec.ref) !== -1) return;
+    done.push(rec.ref);
+    try { localStorage.setItem('rc_purchased_v1', JSON.stringify(done.slice(-20))); } catch (e) { /* ignore */ }
+    var items = (d.summary && d.summary.items || []).map(function (i) { return { item_name: i.name, quantity: i.qty }; });
+    A.track('purchase', { transaction_id: rec.ref, value: (d.amount || 0) / 100, currency: 'INR', payment_type: 'online', items: items });
+  }
+  function trackFailed(reason) { A.track('payment_failed', { reason: reason, transaction_id: rec && rec.ref }); }
+
   /* ---------------- outcome handling: ONLY the service's answer counts ---------------- */
   function applyServer(d, httpStatus) {
     info.amount = d.amount || info.amount;
     if (d.status === 'paid') {
       info.paymentId = d.paymentId; summary = d.summary || null; stopPoll();
       A.clearCart();                                   // cart is cleared only after the backend confirms payment
-      A.track('purchase', { transaction_id: rec && rec.ref, value: (d.amount || 0) / 100, currency: 'INR' });
+      trackPurchase(d);
       setState('success');
       return 'paid';
     }
-    if (d.status === 'payment_failed') { stopPoll(); info.message = ''; setState('failed'); return 'failed'; }
+    if (d.status === 'payment_failed') { stopPoll(); info.message = ''; trackFailed('declined'); setState('failed'); return 'failed'; }
     if (httpStatus === 202 || d.status === 'pending') { return 'pending'; }
     return 'created';
   }
@@ -251,7 +265,7 @@
     body.idempotencyKey = rec.idemKey;
 
     busy = true;
-    A.track('pay_click', { value: A.totals().total, currency: 'INR' });
+    A.track('add_payment_info', { currency: 'INR', value: A.totals().total, payment_type: 'online', items: A.gaItems() });
     setState('creating');
     api('POST', '/api/orders', body).then(function (r) {
       var d = r.data;
@@ -289,7 +303,7 @@
             if (settled) return;
             settled = true; busy = false;
             info.message = '';
-            if (sawFailure) { setState('failed'); return; }
+            if (sawFailure) { trackFailed('declined'); setState('failed'); return; }
             setState('cancelled');
             check(false);                              // quiet check in case the payment went through as the window closed
           }
@@ -304,7 +318,7 @@
             busy = false;
             if (r.status === 400 && r.data.error === 'invalid_signature') {
               info.message = 'We could not verify this payment, so the order has not been placed. If money was deducted, it will normally be refunded by your bank; message us on WhatsApp with the reference below.';
-              info.showRef = true; setState('failed'); return;
+              info.showRef = true; trackFailed('verification_failed'); setState('failed'); return;
             }
             var out = applyServer(r.data, r.status);
             if (out === 'pending') toPending('Your payment is being confirmed by the bank. Please do not pay again.');

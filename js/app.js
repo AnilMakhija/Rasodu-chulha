@@ -30,6 +30,24 @@
   function track(name, params) {
     try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch (e) { /* ignore */ }
   }
+  // GA4 ecommerce "items" (product ids/names/prices only; never customer details).
+  function gaItems(lines) {
+    return (lines || cart).map(function (i) {
+      var p = products[i.id];
+      return { item_id: i.id, item_name: p.name, price: p.price, quantity: i.qty || 1, item_category: 'Rajasthani Signature' };
+    });
+  }
+  // Old data-track names -> GA4 recommended / consistent names. Returns null for events fired elsewhere.
+  function legacyEvent(name, label) {
+    switch (name) {
+      case 'menu_enquiry_click': return ['whatsapp_click', { source: 'menu_enquiry', item_id: label }];
+      case 'whatsapp_general_click': return ['whatsapp_click', { source: 'general' }];
+      case 'meal_plan_enquiry_click': return ['meal_plan_enquiry', { plan: label }];
+      case 'trial_enquiry_click': return ['trial_enquiry', { trial: label }];
+      case 'signature_order_click': return null;      // add_to_cart already records this
+      default: return [name, label ? { label: label } : {}];
+    }
+  }
 
   /* ---------------- Products (read from the HTML) ---------------- */
   var products = {};
@@ -78,7 +96,7 @@
     if (line) line.qty = Math.min(CONFIG.maxQty, line.qty + qty);
     else cart.push({ id: id, qty: qty });
     afterChange();
-    track('add_to_cart', { item_id: id, quantity: qty, value: products[id].price * qty, currency: 'INR' });
+    track('add_to_cart', { currency: 'INR', value: products[id].price * qty, items: gaItems([{ id: id, qty: qty }]) });
     toast(products[id].name + ' added to cart');
   }
   function setQty(id, qty) {
@@ -88,6 +106,8 @@
     afterChange();
   }
   function removeItem(id) {
+    var gone = cart.filter(function (i) { return i.id === id; });
+    if (gone.length) track('remove_from_cart', { currency: 'INR', value: products[id].price * gone[0].qty, items: gaItems(gone) });
     cart = cart.filter(function (i) { return i.id !== id; });
     afterChange();
   }
@@ -187,7 +207,7 @@
     document.body.style.overflow = 'hidden';
     setInert(true);
     $('#toast').classList.remove('is-on');
-    track('cart_open', { item_count: totals().count });
+    if (cart.length) track('view_cart', { currency: 'INR', value: totals().subtotal, items: gaItems() });
     var target = cart.length ? $('#drawerBody') : $('#cartEmpty .btn');
     (target || drawer).focus();
   }
@@ -253,10 +273,10 @@
     var t = e.target;
 
     var tr = t.closest('[data-track]');
-    if (tr) track(tr.getAttribute('data-track'), tr.getAttribute('data-label') ? { label: tr.getAttribute('data-label') } : {});
+    if (tr) { var ev = legacyEvent(tr.getAttribute('data-track'), tr.getAttribute('data-label')); if (ev) track(ev[0], ev[1]); }
 
     var card = t.closest('[data-product]');
-    if (card && !t.closest('[data-add]') && !t.closest('[data-qty]')) track('product_click', { item_id: card.dataset.id });
+    if (card && !t.closest('[data-add]') && !t.closest('[data-qty]')) track('select_item', { item_list_name: 'Menu', items: gaItems([{ id: card.dataset.id, qty: 1 }]) });
 
     // product card quantity stepper
     var q = t.closest('[data-qty]');
@@ -328,7 +348,7 @@
   form.addEventListener('focusin', function () {
     if (checkoutStarted) return;
     checkoutStarted = true;
-    track('checkout_start', { item_count: totals().count, value: totals().subtotal, currency: 'INR' });
+    track('begin_checkout', { currency: 'INR', value: totals().subtotal, items: gaItems() });
   });
 
   function normalisePhone(raw) {
@@ -442,7 +462,10 @@
     sb.disabled = true; sb.setAttribute('aria-busy', 'true');
     sb.textContent = 'Opening WhatsApp\u2026';
     setTimeout(function () { submitting = false; sb.disabled = false; sb.removeAttribute('aria-busy'); sb.innerHTML = sbHtml; }, 2500);
-    track('whatsapp_order_click', { value: t.total, item_count: t.count, payment_method: payment, currency: 'INR' });
+    // Cash on Delivery = an order REQUEST sent on WhatsApp. It is not a completed sale, so no `purchase` event.
+    track('add_payment_info', { currency: 'INR', value: t.total, payment_type: 'cod', items: gaItems() });
+    track('whatsapp_click', { source: 'cod_order_request' });
+    track('cod_order_requested', { currency: 'INR', value: t.total, item_count: t.count });
 
     $('#sentLink').href = url;
     show($('#sent'));
@@ -470,7 +493,7 @@
 
   /* Small API for js/pay.js (secure online payment). Nothing here can mark an order as paid. */
   window.RC_APP = {
-    $: $, rupee: rupee, track: track, waUrl: waUrl, totals: totals, sync: paySync,
+    $: $, rupee: rupee, track: track, gaItems: gaItems, waUrl: waUrl, totals: totals, sync: paySync,
     getCart: function () { return cart.map(function (i) { return { id: i.id, qty: i.qty }; }); },
     getPayment: function () { return payment; },
     setPayment: function (v) { payment = v === 'cod' ? 'cod' : 'online'; saveCart(); render(); },
@@ -485,8 +508,22 @@
   if ('IntersectionObserver' in window && $('#menu')) {
     var seen = false;
     new IntersectionObserver(function (entries, obs) {
-      if (!seen && entries.some(function (en) { return en.isIntersecting; })) { seen = true; track('menu_view'); obs.disconnect(); }
-    }, { threshold: 0.2 }).observe($('#menu'));
+      if (!seen && entries.some(function (en) { return en.isIntersecting; })) {
+        seen = true;
+        track('view_item_list', { item_list_name: 'Menu', items: gaItems(Object.keys(products).map(function (id) { return { id: id, qty: 1 }; })) });
+        obs.disconnect();
+      }
+    }, { threshold: 0, rootMargin: '0px 0px -25% 0px' }).observe($('#menu'));   // the menu is far taller than a phone screen, so a % threshold would never be reached
+  }
+  if ('IntersectionObserver' in window && $('#signature')) {
+    var seenSig = false;
+    new IntersectionObserver(function (entries, obs) {
+      if (!seenSig && entries.some(function (en) { return en.isIntersecting; })) {
+        seenSig = true;
+        track('view_item', { currency: 'INR', value: products['royal-thali'] ? products['royal-thali'].price : 0, items: gaItems([{ id: 'royal-thali', qty: 1 }]) });
+        obs.disconnect();
+      }
+    }, { threshold: 0.4 }).observe($('#signature'));
   }
 
 
