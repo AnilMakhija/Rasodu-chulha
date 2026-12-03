@@ -1,0 +1,8 @@
+# GitHub Pages (Jekyll) — keep server-side code and build tooling out of the published site.
+exclude:
+  - payments
+  - tools
+  - data
+  - node_modules
+  - README.md
+  - .github

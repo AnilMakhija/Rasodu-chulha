@@ -679,3 +679,32 @@ button{cursor:pointer}
 @media(min-width:900px) and (max-width:1199px){.hero h1{font-size:3rem}}
 .nav a{min-height:44px;display:inline-flex;align-items:center}
 @media(max-width:1099px){.nav a{display:flex}}
+
+/* ---------- Secure online payment (js/pay.js) ---------- */
+.btn--pay{background:var(--terracotta);color:#fff;font-size:1.05rem;min-height:52px;box-shadow:0 8px 20px -10px rgba(130,58,36,.7)}
+.btn--pay:hover{background:var(--terracotta-dark)}
+.btn--pay svg{width:20px;height:20px}
+.btn--pay[disabled]{opacity:.7;cursor:progress}
+.secure{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 0;font-size:.92rem;font-weight:600;color:var(--brown)}
+.secure svg{width:18px;height:18px;color:var(--wa);flex:none}
+.secure[hidden]{display:none}
+.paypanel{background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);padding:20px 16px;margin:0 0 16px;text-align:center}
+.paypanel[hidden]{display:none}
+.paypanel h3{margin:8px 0 6px;font-size:1.2rem}
+.paypanel p{font-size:.95rem;margin:0 0 12px}
+.paypanel .btn{margin-top:8px}
+.paypanel .fine{margin-top:12px}
+.paypanel--success{border-color:var(--wa)}
+.paypanel--success h3{color:var(--wa)}
+.paypanel--failed,.paypanel--cancelled{border-color:var(--danger)}
+.paypanel--failed h3{color:var(--danger)}
+.paypanel--cancelled{border-color:var(--gold)}
+.paypanel--cancelled h3{color:var(--brown)}
+.paypanel--pending{border-color:var(--gold)}
+.paypanel .tick{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--wa);color:#fff;font-size:1.6rem;font-weight:700}
+.paypanel .spinner{display:inline-block;width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--terracotta);border-radius:50%;animation:rcspin .9s linear infinite}
+@keyframes rcspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.paypanel .spinner{animation-duration:3s}}
+.paydl{text-align:left;margin:12px 0;border-top:1px solid var(--line)}
+.paydl>div,.paypanel>div:not(.paydl){display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.paypanel .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;word-break:break-all;text-align:right}

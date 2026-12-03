@@ -121,7 +121,7 @@
     var empty = cart.length === 0;
     $('#cartEmpty').hidden = !empty;
     $('#checkoutForm').hidden = empty;
-    if (empty) return;
+    if (empty) { paySync(); return; }
 
     var list = $('#cartItems');
     list.innerHTML = '';
@@ -154,7 +154,9 @@
     $('#tCodRow').hidden = t.cod === 0;
     $('#tCod').textContent = rupee(t.cod);
     $('#tTotal').textContent = rupee(t.total);
+    paySync();
   }
+  function paySync() { if (window.RC_PAY) window.RC_PAY.sync(); }
 
   /* ---------------- Toast ---------------- */
   var toastTimer;
@@ -418,6 +420,13 @@
       var f = $(v.first); if (f) f.focus();
       return;
     }
+    var cust = {
+      name: v.name, phone: v.phone, address: v.address,
+      landmark: $('#fLandmark').value.trim(), time: $('#fTime').value.trim(), meal: $('#fMeal').value,
+      date: $('#fDate').value, notes: $('#fNotes').value.trim()
+    };
+    // Secure online payment (js/pay.js) takes over for Online Payment when the payments service is configured.
+    if (window.RC_PAY && window.RC_PAY.intercept(cust)) return;
     lastMessage = buildMessage({
       name: v.name, phone: v.phone, address: v.address,
       landmark: $('#fLandmark').value.trim(),
@@ -458,6 +467,17 @@
       document.body.removeChild(ta);
     }
   });
+
+  /* Small API for js/pay.js (secure online payment). Nothing here can mark an order as paid. */
+  window.RC_APP = {
+    $: $, rupee: rupee, track: track, waUrl: waUrl, totals: totals, sync: paySync,
+    getCart: function () { return cart.map(function (i) { return { id: i.id, qty: i.qty }; }); },
+    getPayment: function () { return payment; },
+    setPayment: function (v) { payment = v === 'cod' ? 'cod' : 'online'; saveCart(); render(); },
+    clearCart: clearCart,
+    openCart: function () { openCart(); }
+  };
+  if (window.RC_PAY) paySync();
 
   /* ---------------- Misc ---------------- */
   var yr = $('#year'); if (yr) yr.textContent = new Date().getFullYear();
