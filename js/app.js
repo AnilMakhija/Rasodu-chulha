@@ -13,6 +13,7 @@
   /* ---------------- Helpers ---------------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var CORE = window.RC_CORE;   // js/core.js: pure pricing / cart / validation logic (unit-tested)
   var rupee = function (n) { return '₹' + Number(n).toLocaleString('en-IN'); };
 
   /* ---------------- Analytics (no personal data is ever sent) ---------------- */
@@ -63,16 +64,16 @@
   var lastMessage = '';
   var checkoutStarted = false;
 
+  function catalogue() {
+    var c = {};
+    Object.keys(products).forEach(function (id) { c[id] = { name: products[id].name, pricePaise: products[id].price * 100 }; });
+    return c;
+  }
   function loadCart() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(CONFIG.storageKey) || '{}');
-      if (raw.payment === 'cod' || raw.payment === 'online') payment = raw.payment;
-      if (Array.isArray(raw.items)) {
-        cart = raw.items.filter(function (i) {
-          return i && products[i.id] && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= CONFIG.maxQty;
-        }).map(function (i) { return { id: i.id, qty: i.qty }; });
-      }
-    } catch (e) { cart = []; }
+    var text = null;
+    try { text = localStorage.getItem(CONFIG.storageKey); } catch (e) { /* storage unavailable */ }
+    var r = CORE.parseStoredCart(text, catalogue(), CONFIG.maxQty);
+    cart = r.items; payment = r.payment;
   }
   function saveCart() {
     try { localStorage.setItem(CONFIG.storageKey, JSON.stringify({ items: cart, payment: payment })); } catch (e) { /* storage unavailable */ }
@@ -81,13 +82,12 @@
   /* ---------------- Totals ---------------- */
   // The COD charge is added ONCE PER ORDER (never per item) and only for Cash on Delivery.
   function totals() {
-    var subtotal = cart.reduce(function (sum, i) { return sum + products[i.id].price * i.qty; }, 0);
-    var cod = (payment === 'cod' && subtotal > 0) ? CONFIG.codCharge : 0;
-    return { subtotal: subtotal, cod: cod, total: subtotal + cod, count: cart.reduce(function (sum, i) { return sum + i.qty; }, 0) };
+    var r = CORE.priceOrder(cart, payment, catalogue(), { maxQty: CONFIG.maxQty, codPaise: CONFIG.codCharge * 100 });
+    return { subtotal: r.subtotalPaise / 100, cod: r.codPaise / 100, total: r.totalPaise / 100, count: r.count };
   }
 
   /* ---------------- Cart actions ---------------- */
-  function clampQty(q) { return Math.max(1, Math.min(CONFIG.maxQty, Math.floor(Number(q)) || 1)); }
+  function clampQty(q) { return CORE.clampQty(q, CONFIG.maxQty); }
 
   function addToCart(id, qty) {
     if (!products[id]) return;
@@ -351,13 +351,7 @@
     track('begin_checkout', { currency: 'INR', value: totals().subtotal, items: gaItems() });
   });
 
-  function normalisePhone(raw) {
-    var d = String(raw || '').replace(/[\s\-().]/g, '');
-    if (d.indexOf('+91') === 0) d = d.slice(3);
-    else if (/^91\d{10}$/.test(d)) d = d.slice(2);
-    else if (/^0\d{10}$/.test(d)) d = d.slice(1);
-    return d;
-  }
+  var normalisePhone = CORE.normalisePhone;
   function setErr(field, msg) {
     var input = $('#f' + field), err = $('#e' + field);
     if (msg) {

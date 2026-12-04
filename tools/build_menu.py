@@ -29,7 +29,7 @@ def card(it):
           <p class="item__desc">{E(it["desc"])}</p>
           <div class="item__foot">
             <span class="item__price">{price_label(it)}</span>
-            <a class="btn btn--wa-outline btn--sm" href="{wa(enquiry_msg(it["name"]))}" target="_blank" rel="noopener noreferrer" data-track="menu_enquiry_click" data-label="{it["id"]}" aria-label="Ask on WhatsApp about {E(it["name"])}">{WA_ICON}Ask About This Dish</a>
+            <a class="btn btn--wa-outline btn--sm" href="{wa(enquiry_msg(it["name"]))}" target="_blank" rel="noopener noreferrer" data-track="menu_enquiry_click" data-label="{it["id"]}" aria-label="Ask About This Dish: {E(it["name"])} (opens WhatsApp)">{WA_ICON}Ask About This Dish</a>
           </div>
         </article>
 '''

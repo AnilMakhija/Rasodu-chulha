@@ -51,6 +51,10 @@ git revert <commit> && git push
 ```
 If a `CNAME` file exists in the repo, GitHub Pages treats that domain as the site address. It was removed because the custom domain isn't set up. Only add it back once the domain is verified.
 
+## Tests
+
+`npm install && npx playwright install chromium && npm test` runs 265 automated tests (unit, payments Worker, browser). Details: `tests/README.md`, `docs/TEST_CASES.md`, `docs/TEST_REPORT.md`.
+
 ## Online payments (Razorpay)
 
 Secure online payment lives in `payments/` (Cloudflare Worker) and `js/pay.js`. It is **switched off** until `paymentApi` in `js/config.js` is set. Follow `payments/README.md` (account, test keys, deploy, webhook, go-live checklist). Never put keys in this repository.
